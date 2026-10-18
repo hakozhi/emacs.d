@@ -55,5 +55,49 @@
 
 (define-key prog-mode-map (kbd "<backspace>") #'intellij-backspace)
 
+;; Code folding
+(defun yubai/hs-fold-line-block ()
+  "Fold the multi-line block that starts on the current line.
+Return non-nil if a block was folded."
+  (save-excursion
+    (let ((eol (line-end-position))
+          found)
+      (beginning-of-line)
+      (while (and (not found)
+                  (re-search-forward hs-block-start-regexp eol t))
+        (let ((next (1+ (match-beginning 0))))
+          (save-excursion
+            (goto-char (match-beginning 0))
+            (hs-hide-block-at-point))
+          (setq found (hs-overlay-at eol))
+          (goto-char next)))
+      found)))
+
+(defun yubai/hs-toggle-fold ()
+  "Toggle folding of the block started by the current line.
+Blocks whose opening brace is on the next line are handled too.
+Fall back to `evil-jump-forward' when there is nothing to fold."
+  (interactive)
+  (let ((ov (or (hs-overlay-at (line-end-position))
+                (hs-overlay-at (line-end-position 2)))))
+    (cond
+     (ov (delete-overlay ov))
+     ((yubai/hs-fold-line-block))
+     ((save-excursion
+        (forward-line 1)
+        (and (looking-at-p "[ \t]*\\s(")
+             (yubai/hs-fold-line-block))))
+     ((fboundp 'evil-jump-forward)
+      (call-interactively #'evil-jump-forward)))))
+
+(use-package hideshow
+  :hook
+  (prog-mode . hs-minor-mode)
+  :config
+  (with-eval-after-load 'evil
+    (evil-define-key 'normal hs-minor-mode-map
+      (kbd "TAB") #'yubai/hs-toggle-fold
+      (kbd "<tab>") #'yubai/hs-toggle-fold)))
+
 (provide 'init-edit)
 ;;; init-edit.el ends here
