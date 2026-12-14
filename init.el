@@ -55,6 +55,7 @@
        (require 'init-python)
        (require 'init-rust)
        (require 'init-racket)
+       (require 'init-sai)
        (require 'init-web)
        (require 'init-c)))
 
